@@ -1,5 +1,7 @@
 # Airway Planimetry
 
+[Open the live application](https://dimasbayu-f.github.io/airway-planimetry/)
+
 A browser-local research prototype for comparing area stenosis in two bronchoscopic still frames. Open **index.html** in a current browser, or serve this folder with GitHub Pages. No installation, image uploads to a server, or account required.
 
 Use **Try a sample pair** for a synthetic example. Load your own baseline and follow-up PNG, JPEG or WebP. Adjust the cyan reference and amber residual contours using the handles or keyboard-accessible fine controls. The comparison shows follow-up minus baseline in percentage points and relative to baseline. The latter is undefined when baseline is zero.
