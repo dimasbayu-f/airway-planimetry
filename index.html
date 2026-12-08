@@ -14,12 +14,17 @@ body{background:#f3f6f7;color:#1c3442}header{padding:14px max(4vw,20px);backgrou
 </style><style>:host{display:block;min-width:0;background:white;border:1px solid #cfdbd6;border-radius:12px;padding:16px}h2.panelTitle{font-size:22px}.layout{display:block}.panel,aside{padding:0;border:0}.stage{height:clamp(300px,44vh,480px);position:relative}.caption{margin-bottom:12px}.tools{min-height:48px}#name{font-size:12px;overflow-wrap:anywhere}.empty{display:none;color:white;position:absolute}.stage svg{height:100%}:host(:not(.loaded)) .empty{display:block}:host(:not(.loaded)) aside{display:none}.result{font-size:30px}</style><style>
 :host{border-color:#c7d5d8;box-shadow:0 3px 12px #16354208}.panelTitle{margin:0 0 10px}.stage{background:#102531;border-radius:10px;height:clamp(230px,34vh,450px)}.stage.over{outline:4px solid #35af9c}.empty{display:none;background:#193543;border:1px dashed #79959f;color:white;width:82%;height:72%;border-radius:9px}.empty b,.empty strong,.empty small{display:block;margin:4px}.empty b{font-size:29px;color:#7bdcc9}.empty small{font-size:13px;color:#bfd0d5}.tools{margin-bottom:10px}.caption{line-height:1.5}.box{padding:8px 0 14px}.result{color:#126859}.slider input{min-width:0}.slider{grid-template-columns:65px minmax(0,1fr) 62px}summary{cursor:pointer;padding:8px 0;color:#285563}#name{overflow-wrap:anywhere;max-width:100%}.tabs button{flex:1}.upload{display:inline-flex;align-items:center}.upload,button,select{min-height:42px}.error{color:#992f28}
 </style><h2 class="panelTitle"></h2><div class="tools"><label class="upload">Choose image <input id="file" type="file" accept="image/png,image/jpeg,image/webp"></label><select id="example" aria-label="Example image"><option value="" selected disabled>Select example</option><option value="0">Example 1</option><option value="1">Example 2</option><option value="2">Example 3</option></select><span id="name"></span></div>
-<div class="layout"><section class="panel"><div class="stage" id="stage"><button type="button" class="empty" id="choose"><b>＋</b><strong>Add image</strong><small>Drop a file or click to browse</small></button><svg id="view" aria-label="Bronchoscopy image with two adjustable ellipses"><image id="img"/><rect id="zone" fill="none" stroke="#fff" stroke-dasharray="4 4" vector-effect="non-scaling-stroke" pointer-events="none"/><path id="cross" stroke="white" vector-effect="non-scaling-stroke" pointer-events="none"/>
-<ellipse id="outer" stroke="#41e1e4" fill="#41e1e4" fill-opacity=".06" vector-effect="non-scaling-stroke"/><ellipse id="inner" stroke="#ffb84e" fill="#ffb84e" fill-opacity=".12" vector-effect="non-scaling-stroke"/><g id="handles"></g></svg></div><p class="caption">Cyan: reference lumen. Amber: residual lumen. Drag the selected contour to move it or drag a handle to resize it.</p></section>
-<aside><section class="box"><h2>Area stenosis</h2><strong class="result" id="result">—</strong><div class="hint" id="status"></div></section>
-<section class="box"><h2>Active contour</h2><div class="tabs"><button id="outbtn">Outer reference</button><button id="inbtn">Inner lumen</button></div><details><summary>Fine-tune position and size</summary><div id="sliders"></div></details></section>
+<div class="layout"><section class="panel"><div class="stage" id="stage"><button type="button" class="empty" id="choose"><b>＋</b><strong>Add image</strong><small>Drop a file or click to browse</small></button><svg id="view" aria-label="Bronchoscopy image with adjustable reference and lumen contours"><image id="img"/><rect id="zone" fill="none" stroke="#fff" stroke-dasharray="4 4" vector-effect="non-scaling-stroke" pointer-events="none"/><path id="cross" stroke="white" vector-effect="non-scaling-stroke" pointer-events="none"/>
+<ellipse id="outer" stroke="#41e1e4" fill="#41e1e4" fill-opacity=".06" vector-effect="non-scaling-stroke"/><ellipse id="inner" stroke="#ffb84e" fill="#ffb84e" fill-opacity=".12" vector-effect="non-scaling-stroke"/><polygon id="margin" stroke="#ffb84e" fill="#ffb84e" fill-opacity=".12" vector-effect="non-scaling-stroke"/><g id="handles"></g></svg></div><p class="caption">Cyan: reference lumen. Amber: residual lumen. Drag the selected contour to move it or drag a handle to resize it.</p></section>
+<aside><section class="box"><h2>Area stenosis</h2><strong class="result" id="result">—</strong><div id="degree"></div><div class="hint" id="status"></div></section>
+<section class="box"><h2>Active contour</h2><div class="tabs"><button id="outbtn">Outer reference</button><button id="inbtn">Inner lumen</button></div><label>Inner margin <select id="mode"><option value="ellipse">Ellipse</option><option value="trace">Editable polygon</option></select></label>
+<div id="edit" hidden><p class="hint">Drag the amber points along the visible lumen edge. Select a point below for finer adjustments.</p>
+<div class="row"><label>Point <select id="vertex"></select></label><button id="insert">Add point after</button><button id="remove">Remove point</button></div>
+<div class="row"><label>X (px) <input id="vertex_vx" type="number" step="any" style="width:6em"></label><label>Y (px) <input id="vertex_vy" type="number" step="any" style="width:6em"></label></div></div>
+<details><summary>Fine-tune position and size</summary><div id="sliders"></div></details></section>
+<section class="box"><h2>Acquisition</h2><div class="row"><label>Airway site <select id="site"><option>Unspecified</option><option>Upper trachea</option><option>Middle trachea</option><option>Lower trachea</option><option>Right main bronchus</option><option>Left main bronchus</option><option>Other</option></select></label><label>Respiratory phase <select id="phase"><option>Unspecified</option><option>Inspiration</option><option>Expiration</option></select></label></div></section>
 <section><h2>Centering check</h2><div id="qc"></div><small id="offset"></small><div class="hint">The dashed box marks ±10% of frame width and height from the center on each axis. Use the full frame without borders or asymmetric cropping.</div><p><label><input type="checkbox" id="dist"> I confirm a 10 mm camera-to-lesion distance</label></p><p><label><input type="checkbox" id="refok"> I confirm the outer contour represents an anatomical reference at a comparable scale</label></p></section></aside></div>
-</template><section class="panel foot"><strong>Measurement method</strong><p>Area stenosis = 100 × (1 − inner ellipse area / outer ellipse area). Fit both contours manually. Ellipses approximate irregular lesions. Compare the same lesion using a consistent anatomical reference and acquisition method. This prototype has not been clinically validated.</p></section></main>
+</template><section class="panel foot"><strong>Measurement method</strong><p>Area stenosis = 100 × (1 − residual lumen area / estimated reference lumen area). Fit the cyan ellipse to the expected unobstructed lumen at the lesion plane. Trace the visible opening in amber. If the reference cannot be estimated reliably, leave the measurement unconfirmed. Compare the same lesion using a consistent anatomical reference and acquisition method. This prototype has not been clinically validated.</p><details><summary>Central airway obstruction degree</summary><p>The displayed degree adapts Table 2 of <a href="https://doi.org/10.1183/09031936.00132804">Freitag et al., European Respiratory Journal (2007)</a> to continuous area measurements. The authors used operator judgment. Table 2 spans 90% to complete obstruction for degree 5, while the narrative assigns code 5 to complete obstruction. This tool follows the table. Its table leaves 25% unspecified and includes 90% in two bands. This implementation uses the unrounded value: 0 = degree 0, &gt;0–25% = 1, &gt;25–50% = 2, &gt;50–75% = 3, &gt;75–90% = 4, &gt;90–100% = 5. Degree 5 can include a visible residual lumen. Use a frame with a delineable opening for planimetry.</p></details></section></main>
 <script>
 const examples = [phantom(60), phantom(84), phantom(96)];
 
@@ -45,6 +50,32 @@ function updateComparison() {
   const direction = delta < 0 ? 'Less narrowing at follow-up.' : delta > 0 ? 'More narrowing at follow-up.' : 'Same measured narrowing.';
   const method = baseline === 0 ? 'Relative change is undefined at zero baseline.' : 'Relative change is calculated against baseline.';
   note.textContent = status + ' ' + direction + ' Change is follow-up minus baseline, in percentage points (pp). ' + method;
+  for(const key of ['site','phase']) if(before[key]!==after[key]) note.textContent+=' Check '+key+' before interpreting change ('+before[key]+' / '+after[key]+').';
+}
+function obstructionDegree(value) {
+  return [0, 25, 50, 75, 90, 100].findIndex(limit => value <= limit);
+}
+function polygonMetrics(points) {
+  // Non-adjacent edges may neither cross nor touch.
+  const cross = (a,b,c) => (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
+  const between = (a,b,c) => [0,1].every(k => c[k]>=Math.min(a[k],b[k]) && c[k]<=Math.max(a[k],b[k]));
+  let twiceArea=0, sumX=0, sumY=0;
+  for (let i=0;i<points.length;i++) {
+    const a=points[i], b=points[(i+1)%points.length];
+    const next=points[(i+2)%points.length];
+    if (!cross(a,b,next) && (a[0]-b[0])*(next[0]-b[0])+(a[1]-b[1])*(next[1]-b[1])>0) return null;
+    if (Math.hypot(a[0]-b[0],a[1]-b[1])<1e-6) return null;
+    for (let j=i+2;j<points.length;j++) {
+      if (i===0 && j===points.length-1) continue;
+      const c=points[j], d=points[(j+1)%points.length];
+      const u=cross(a,b,c),v=cross(a,b,d),y=cross(c,d,a),z=cross(c,d,b);
+      if ((u*v<0 && y*z<0) || (!u && between(a,b,c)) || (!v && between(a,b,d)) ||
+          (!y && between(c,d,a)) || (!z && between(c,d,b))) return null;
+    }
+    const term=a[0]*b[1]-b[0]*a[1];
+    twiceArea+=term; sumX+=(a[0]+b[0])*term; sumY+=(a[1]+b[1])*term;
+  }
+  return Math.abs(twiceArea)>1e-8 ? {area:Math.abs(twiceArea)/2,x:sumX/(3*twiceArea),y:sumY/(3*twiceArea)} : null;
 }
 const sampleLoaders = [];
 function phantom(radius) {
@@ -61,6 +92,48 @@ document.querySelectorAll('.pair article').forEach((host,index)=>{
   root.querySelector('.panelTitle').textContent = labels[index];
 const $=id=>root.getElementById(id);
 let w=1,h=1,shapes={},active='inner',drag=null,seq=0;
+let vertices=[], selected=0;
+const tracing=()=>$('mode').value==='trace';
+const imageVertices=()=>vertices.map(([x,y])=>coord(shapes.inner,x*shapes.inner.a,y*shapes.inner.b));
+function moveVertex(x,y) {
+  const s=shapes.inner, t=s.t*Math.PI/180, dx=x-s.x, dy=y-s.y;
+  vertices[selected]=[(dx*Math.cos(t)+dy*Math.sin(t))/s.a,(-dx*Math.sin(t)+dy*Math.cos(t))/s.b];
+  invalidate();draw();
+}
+$('mode').onchange=()=>{
+  if(tracing() && !vertices.length) vertices=Array.from({length:16},(_,k)=>[Math.cos(k*Math.PI/8),Math.sin(k*Math.PI/8)]);
+  active='inner';invalidate();draw();
+};
+$('vertex').onchange=e=>{selected=Number(e.target.value);draw()};
+$('vertex_vx').onchange=$('vertex_vy').onchange=()=>{
+  const x=$('vertex_vx').valueAsNumber,y=$('vertex_vy').valueAsNumber;
+  if(Number.isFinite(x)&&Number.isFinite(y))moveVertex(x,y);else draw();
+};
+$('insert').onclick=()=>{
+  const a=vertices[selected],b=vertices[(selected+1)%vertices.length];
+  vertices.splice(++selected,0,[(a[0]+b[0])/2,(a[1]+b[1])/2]);invalidate();draw();
+};
+$('remove').onclick=()=>{if(vertices.length>3){vertices.splice(selected,1);selected%=vertices.length;invalidate();draw()}};
+function paintMargin(points) {
+  const show=tracing(),editing=show && active==='inner';
+  $('inner').style.display=show?'none':'';
+  $('margin').style.display=show?'':'none';
+  $('edit').hidden=!editing;
+  if(!show)return;
+  $('margin').setAttribute('points',points.map(p=>p.join(',')).join(' '));
+  $('margin').setAttribute('stroke-width',editing?2.6:1.6);
+  $('margin').style.pointerEvents=editing?'all':'none';
+  if(!editing)return;
+  if($('vertex').length!==points.length) $('vertex').replaceChildren(...points.map((_,k)=>new Option(String(k+1),String(k))));
+  $('vertex').value=selected;
+  $('remove').disabled=points.length===3;
+  $('vertex_vx').value=points[selected][0].toFixed(2);$('vertex_vy').value=points[selected][1].toFixed(2);
+  points.forEach(([x,y],k)=>{
+    const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+    for(const [attr,val] of Object.entries({cx:x,cy:y,r:Math.min(w,h)*.012,fill:k===selected?'white':'#ffb84e',stroke:'#182d32'}))dot.setAttribute(attr,val);
+    dot.dataset.vertex=k;dot.style.cursor='crosshair';$('handles').append(dot);
+  });
+}
 const specs=[['x','Center X'],['y','Center Y'],['a','Radius X'],['b','Radius Y'],['t','Rotation']];
 for(const [key,label] of specs){const l=document.createElement('label');l.className='slider';l.innerHTML='<span>'+label+'</span><input type="range" id="s'+key+'"><output id="v'+key+'"></output>';$('sliders').append(l);$('s'+key).oninput=e=>{shapes[active][key]=Number(e.target.value);invalidate();draw()}}
 function invalidate(){ $('refok').checked=false }
@@ -70,24 +143,34 @@ function insideBox(s){const t=s.t*Math.PI/180,dx=Math.hypot(s.a*Math.cos(t),s.b*
 function coord(s,dx,dy){const t=s.t*Math.PI/180;return [s.x+dx*Math.cos(t)-dy*Math.sin(t),s.y+dx*Math.sin(t)+dy*Math.cos(t)]}
 function contained(i,o){const t=o.t*Math.PI/180;for(let k=0;k<720;k++){const f=k*Math.PI/360,[x,y]=coord(i,i.a*Math.cos(f),i.b*Math.sin(f)),dx=x-o.x,dy=y-o.y;if(((dx*Math.cos(t)+dy*Math.sin(t))/o.a)**2+((-dx*Math.sin(t)+dy*Math.cos(t))/o.b)**2>1.000001)return false}return true}
 function draw(){if(!shapes.inner)return;const i=shapes.inner,o=shapes.outer,s=shapes[active];for(const k of ['outer','inner']){const v=shapes[k],e=$(k);Object.entries({cx:v.x,cy:v.y,rx:v.a,ry:v.b,transform:'rotate('+v.t+' '+v.x+' '+v.y+')','stroke-width':k===active?2.6:1.6,'pointer-events':k===active?'all':'none'}).forEach(([a,b])=>e.setAttribute(a,b))}
-$('handles').replaceChildren();for(const [dx,dy,key] of [[s.a,0,'a'],[0,s.b,'b']]){const [x,y]=coord(s,dx,dy),el=document.createElementNS('http://www.w3.org/2000/svg','circle');for(const [k,v] of Object.entries({cx:x,cy:y,r:Math.min(w,h)*.015,fill:active==='inner'?'#ffb84e':'#41e1e4',stroke:'#182d32'}))el.setAttribute(k,v);el.dataset.handle=key;el.style.cursor='crosshair';$('handles').append(el)}
+$('handles').replaceChildren();const points=imageVertices();paintMargin(points);if(!(tracing()&&active==='inner'))for(const [dx,dy,key] of [[s.a,0,'a'],[0,s.b,'b']]){const [x,y]=coord(s,dx,dy),el=document.createElementNS('http://www.w3.org/2000/svg','circle');for(const [k,v] of Object.entries({cx:x,cy:y,r:Math.min(w,h)*.015,fill:active==='inner'?'#ffb84e':'#41e1e4',stroke:'#182d32'}))el.setAttribute(k,v);el.dataset.handle=key;el.style.cursor='crosshair';$('handles').append(el)}
 for(const [key] of specs){const el=$('s'+key);el.min=key==='t'?-90:'ab'.includes(key)?0.5:0;el.max=key==='t'?90:key==='x'?w:key==='y'?h:Math.max(w,h)/2;el.step=key==='t'?1:.1;el.value=s[key];$('v'+key).value=s[key].toFixed(key==='t'?0:1)+(key==='t'?'°':' px')}
 $('inbtn').setAttribute('aria-pressed',active==='inner');$('outbtn').setAttribute('aria-pressed',active==='outer');
-const dx=100*(i.x/w-.5),dy=100*(i.y/h-.5),center=Math.abs(dx)<=10.000001&&Math.abs(dy)<=10.000001,valid=insideBox(i)&&insideBox(o)&&contained(i,o);
-$('qc').textContent=center?'Within centering tolerance':'Outside centering tolerance';$('qc').className=center?'badge':'warn';$('offset').textContent='ΔX '+dx.toFixed(1)+'%　 ΔY '+dy.toFixed(1)+'%';
-$('result').textContent=valid?(100*(1-i.a*i.b/(o.a*o.b))).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'—';
-$('status').textContent=!valid?'Keep both contours inside the frame and the inner lumen inside the reference.':!$('refok').checked?'Geometry preview · reference unconfirmed':!center?'Geometry preview · outside centering tolerance':!$('dist').checked?'Geometry preview · distance unconfirmed':'Manual measurement · checks complete';
+const metrics=tracing()?polygonMetrics(points):{area:Math.PI*i.a*i.b,x:i.x,y:i.y};
+const dx=100*((metrics?.x??NaN)/w-.5),dy=100*((metrics?.y??NaN)/h-.5);
+const center=Math.abs(dx)<=10.000001&&Math.abs(dy)<=10.000001;
+const angle=o.t*Math.PI/180;
+const fits=tracing()?points.every(([x,y])=>{
+  const dx=x-o.x,dy=y-o.y;
+  return ((dx*Math.cos(angle)+dy*Math.sin(angle))/o.a)**2+((-dx*Math.sin(angle)+dy*Math.cos(angle))/o.b)**2<=1.000001;
+}):insideBox(i)&&contained(i,o);
+const valid=metrics && insideBox(o) && fits;
+const stenosis=valid?Math.max(0,100*(1-metrics.area/(Math.PI*o.a*o.b))):null;
+$('degree').textContent=valid?'Freitag degree '+obstructionDegree(stenosis)+' · area-based estimate':'';
+$('qc').textContent=center?'Within centering tolerance':'Outside centering tolerance';$('qc').className=center?'badge':'warn';$('offset').textContent=!metrics?'Centroid unavailable':'ΔX '+dx.toFixed(1)+'%　 ΔY '+dy.toFixed(1)+'%';
+$('result').textContent=valid?stenosis.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'—';
+$('status').textContent=!metrics?'Trace one open lumen with a simple closed margin. Remove crossing or overlapping points.':!valid?'Keep both contours inside the frame and the inner lumen inside the reference.':!$('refok').checked?'Geometry preview · reference unconfirmed':!center?'Geometry preview · outside centering tolerance':!$('dist').checked?'Geometry preview · distance unconfirmed':'Manual measurement · checks complete';
 measurements[index] = {
-  stenosis: valid ? Math.max(0, 100*(1-i.a*i.b/(o.a*o.b))) : null,
+  stenosis, site:$('site').value, phase:$('phase').value,
   confirmed: valid && center && $('refok').checked && $('dist').checked
 };
 updateComparison();
 }
-$('dist').onchange=draw;$('refok').onchange=draw;
+$('site').onchange=$('phase').onchange=$('dist').onchange=draw;$('refok').onchange=draw;
 function point(e){return new DOMPoint(e.clientX,e.clientY).matrixTransform($('view').getScreenCTM().inverse())}
-$('view').onpointerdown=e=>{if(!shapes.inner||!(e.target.id===active||e.target.dataset.handle))return;drag={p:point(e),s:{...shapes[active]},axis:e.target.dataset.handle,id:e.pointerId};$('view').setPointerCapture(e.pointerId)};
-$('view').onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const p=point(e),s=shapes[active],d=drag.s,t=d.t*Math.PI/180;if(!drag.axis){s.x=Math.max(0,Math.min(w,d.x+p.x-drag.p.x));s.y=Math.max(0,Math.min(h,d.y+p.y-drag.p.y))}else{const dx=p.x-d.x,dy=p.y-d.y;s[drag.axis]=Math.max(.5,Math.min(Math.max(w,h)/2,Math.abs(drag.axis==='a'?dx*Math.cos(t)+dy*Math.sin(t):-dx*Math.sin(t)+dy*Math.cos(t))))}invalidate();draw()};$('view').onpointerup=$('view').onpointercancel=()=>drag=null;
-function load(src,label,demoRadius=0,current=++seq){const im=new Image();im.onload=()=>{if(current!==seq)return;$('name').className='';root.host.classList.add('loaded');w=im.naturalWidth;h=im.naturalHeight;drag=null;active='inner';$('img').setAttribute('href',src);$('img').setAttribute('width',w);$('img').setAttribute('height',h);$('view').setAttribute('viewBox','0 0 '+w+' '+h);Object.entries({x:w*.4,y:h*.4,width:w*.2,height:h*.2}).forEach(([k,v])=>$('zone').setAttribute(k,v));$('cross').setAttribute('d','M '+w*.47+' '+h*.5+' h '+w*.06+' M '+w*.5+' '+h*.47+' v '+h*.06);const m=Math.min(w,h);shapes={outer:{x:w/2,y:h/2,a:.23*m,b:.23*m,t:0},inner:{x:w/2,y:h/2,a:.1*m,b:.1*m,t:0}};if(demoRadius){shapes.outer.a=shapes.outer.b=120;shapes.inner.a=shapes.inner.b=demoRadius}
+$('view').onpointerdown=e=>{if(!shapes.inner||!(e.target.id===active||e.target.id==='margin'||e.target.dataset.vertex!==undefined||e.target.dataset.handle))return;if(e.target.dataset.vertex!==undefined)selected=Number(e.target.dataset.vertex);drag={vertex:e.target.dataset.vertex!==undefined,p:point(e),s:{...shapes[active]},axis:e.target.dataset.handle,id:e.pointerId};$('view').setPointerCapture(e.pointerId);draw()};
+$('view').onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const p=point(e),s=shapes[active],d=drag.s,t=d.t*Math.PI/180;if(drag.vertex){moveVertex(p.x,p.y);return}if(!drag.axis){s.x=Math.max(0,Math.min(w,d.x+p.x-drag.p.x));s.y=Math.max(0,Math.min(h,d.y+p.y-drag.p.y))}else{const dx=p.x-d.x,dy=p.y-d.y;s[drag.axis]=Math.max(.5,Math.min(Math.max(w,h)/2,Math.abs(drag.axis==='a'?dx*Math.cos(t)+dy*Math.sin(t):-dx*Math.sin(t)+dy*Math.cos(t))))}invalidate();draw()};$('view').onpointerup=$('view').onpointercancel=()=>drag=null;
+function load(src,label,demoRadius=0,current=++seq){const im=new Image();im.onload=()=>{if(current!==seq)return;$('name').className='';root.host.classList.add('loaded');w=im.naturalWidth;h=im.naturalHeight;drag=null;active='inner';vertices=[];selected=0;for(const id of ['mode','phase','site'])$(id).selectedIndex=0;$('img').setAttribute('href',src);$('img').setAttribute('width',w);$('img').setAttribute('height',h);$('view').setAttribute('viewBox','0 0 '+w+' '+h);Object.entries({x:w*.4,y:h*.4,width:w*.2,height:h*.2}).forEach(([k,v])=>$('zone').setAttribute(k,v));$('cross').setAttribute('d','M '+w*.47+' '+h*.5+' h '+w*.06+' M '+w*.5+' '+h*.47+' v '+h*.06);const m=Math.min(w,h);shapes={outer:{x:w/2,y:h/2,a:.23*m,b:.23*m,t:0},inner:{x:w/2,y:h/2,a:.1*m,b:.1*m,t:0}};if(demoRadius){shapes.outer.a=shapes.outer.b=120;shapes.inner.a=shapes.inner.b=demoRadius}
 $('dist').checked=false;invalidate();$('name').textContent=label+' · '+w+' × '+h+' px';draw()};im.onerror=()=>{if(current===seq) showError()};im.src=src}
 function showError(){ $('name').textContent='This image could not be opened. Choose a PNG, JPEG or WebP.'; $('name').className='error'}
 function openFile(file){
