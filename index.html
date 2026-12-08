@@ -22,9 +22,13 @@ body{background:#f3f6f7;color:#1c3442}header{padding:14px max(4vw,20px);backgrou
 <div class="row"><label>Point <select id="vertex"></select></label><button id="insert">Add point after</button><button id="remove">Remove point</button></div>
 <div class="row"><label>X (px) <input id="vertex_vx" type="number" step="any" style="width:6em"></label><label>Y (px) <input id="vertex_vy" type="number" step="any" style="width:6em"></label></div></div>
 <details><summary>Fine-tune position and size</summary><div id="sliders"></div></details></section>
+<section class="box"><h2>Reference &amp; frame suitability</h2>
+<p class="hint">Fit the cyan ellipse to the expected open lumen at the lesion plane. A reference from a different depth needs a comparable scale.</p>
+<label>Basis for the outer ellipse<br><select id="basis"><option value="">Select reference basis</option><option>Visible preserved wall at the lesion</option><option>Estimated original lumen from wall landmarks</option></select></label>
+<p><label>Frame assessment<br><select id="assessment"><option value="">Awaiting review</option><option value="usable">Both margins assessable</option><option>Reference lumen uncertain</option><option>Residual edge obscured</option><option>Oblique or distorted view</option><option>No opening can be delineated</option></select></label></p></section>
 <section class="box"><h2>Acquisition</h2><div class="row"><label>Airway site <select id="site"><option>Unspecified</option><option>Upper trachea</option><option>Middle trachea</option><option>Lower trachea</option><option>Right main bronchus</option><option>Left main bronchus</option><option>Other</option></select></label><label>Respiratory phase <select id="phase"><option>Unspecified</option><option>Inspiration</option><option>Expiration</option></select></label></div></section>
 <section><h2>Centering check</h2><div id="qc"></div><small id="offset"></small><div class="hint">The dashed box marks ±10% of frame width and height from the center on each axis. Use the full frame without borders or asymmetric cropping.</div><p><label><input type="checkbox" id="dist"> I confirm a 10 mm camera-to-lesion distance</label></p><p><label><input type="checkbox" id="refok"> I confirm the outer contour represents an anatomical reference at a comparable scale</label></p></section></aside></div>
-</template><section class="panel foot"><strong>Measurement method</strong><p>Area stenosis = 100 × (1 − residual lumen area / estimated reference lumen area). Fit the cyan ellipse to the expected unobstructed lumen at the lesion plane. Trace the visible opening in amber. If the reference cannot be estimated reliably, leave the measurement unconfirmed. Compare the same lesion using a consistent anatomical reference and acquisition method. This prototype has not been clinically validated.</p><details><summary>Central airway obstruction degree</summary><p>The displayed degree adapts Table 2 of <a href="https://doi.org/10.1183/09031936.00132804">Freitag et al., European Respiratory Journal (2007)</a> to continuous area measurements. The authors used operator judgment. Table 2 spans 90% to complete obstruction for degree 5, while the narrative assigns code 5 to complete obstruction. This tool follows the table. Its table leaves 25% unspecified and includes 90% in two bands. This implementation uses the unrounded value: 0 = degree 0, &gt;0–25% = 1, &gt;25–50% = 2, &gt;50–75% = 3, &gt;75–90% = 4, &gt;90–100% = 5. Degree 5 can include a visible residual lumen. Use a frame with a delineable opening for planimetry.</p></details></section></main>
+</template><section class="panel foot"><strong>Measurement method</strong><p>Area stenosis = 100 × (1 − residual lumen area / estimated reference lumen area). Fit the cyan ellipse to the expected unobstructed lumen at the lesion plane. Trace the visible opening in amber. If the reference cannot be estimated reliably, select “Reference lumen uncertain” to exclude the frame. Compare the same lesion using a consistent anatomical reference and acquisition method. This prototype has not been clinically validated.</p><details><summary>Central airway obstruction degree</summary><p>The displayed degree adapts Table 2 of <a href="https://doi.org/10.1183/09031936.00132804">Freitag et al., European Respiratory Journal (2007)</a> to continuous area measurements. The authors used operator judgment. Table 2 spans 90% to complete obstruction for degree 5, while the narrative assigns code 5 to complete obstruction. This tool follows the table. Its table leaves 25% unspecified and includes 90% in two bands. This implementation uses the unrounded value: 0 = degree 0, &gt;0–25% = 1, &gt;25–50% = 2, &gt;50–75% = 3, &gt;75–90% = 4, &gt;90–100% = 5. Degree 5 can include a visible residual lumen. Use a frame with a delineable opening for planimetry.</p></details></section></main>
 <script>
 const examples = [phantom(60), phantom(84), phantom(96)];
 
@@ -37,20 +41,28 @@ function updateComparison() {
   const baseline = before?.stenosis, followUp = after?.stenosis;
   document.getElementById('base').textContent = baseline == null ? '—' : valueLabel(baseline);
   document.getElementById('follow').textContent = followUp == null ? '—' : valueLabel(followUp);
-  const ready = baseline != null && followUp != null;
+  const fields = [['site','airway site'], ['phase','respiratory phase'], ['basis','reference basis']];
+  const specified = value => Boolean(value && value !== 'Unspecified');
+  const mismatch = fields.filter(([key]) => specified(before?.[key]) && specified(after?.[key]) && before[key] !== after[key]);
+  const ready = baseline != null && followUp != null && !mismatch.length;
   const delta = ready ? followUp - baseline : 0;
   document.getElementById('change').textContent = ready ? signed(delta) + ' pp' : '—';
   document.getElementById('relative').textContent = ready && baseline > 0 ? signed(100 * delta / baseline) + '%' : '—';
   const note = document.getElementById('comparisonNote');
   if (!ready) {
-    note.textContent = 'Select both images and fit valid contours in each panel.';
+    const exclusions = measurements.flatMap((frame,k) => frame?.excluded ? [labels[k]+' excluded: '+frame.excluded+'.'] : []);
+    note.textContent = exclusions.length ? exclusions.join(' ') : mismatch.length ?
+      'Comparison withheld. Different '+mismatch.map(([key,label])=>label+' ('+before[key]+' / '+after[key]+')').join(' and ')+'.' :
+      'Select both images and fit valid contours in each panel.';
     return;
   }
-  const status = before.confirmed && after.confirmed ? 'Manual comparison.' : 'Preview: verify contours, distance and centering in both panels.';
+  const complete = fields.every(([key]) => specified(before[key]) && specified(after[key]));
+  const status = before.confirmed && after.confirmed && complete ? 'Operator-reviewed comparison.' :
+    'Geometry preview. Review both frames and record matching site, phase and reference basis.';
   const direction = delta < 0 ? 'Less narrowing at follow-up.' : delta > 0 ? 'More narrowing at follow-up.' : 'Same measured narrowing.';
   const method = baseline === 0 ? 'Relative change is undefined at zero baseline.' : 'Relative change is calculated against baseline.';
   note.textContent = status + ' ' + direction + ' Change is follow-up minus baseline, in percentage points (pp). ' + method;
-  for(const key of ['site','phase']) if(before[key]!==after[key]) note.textContent+=' Check '+key+' before interpreting change ('+before[key]+' / '+after[key]+').';
+
 }
 function obstructionDegree(value) {
   return [0, 25, 50, 75, 90, 100].findIndex(limit => value <= limit);
@@ -154,23 +166,26 @@ const fits=tracing()?points.every(([x,y])=>{
   const dx=x-o.x,dy=y-o.y;
   return ((dx*Math.cos(angle)+dy*Math.sin(angle))/o.a)**2+((-dx*Math.sin(angle)+dy*Math.cos(angle))/o.b)**2<=1.000001;
 }):insideBox(i)&&contained(i,o);
-const valid=metrics && insideBox(o) && fits;
+const assessment=$('assessment').value, basis=$('basis').value;
+const excluded=assessment && assessment!=='usable' ? assessment : '';
+const valid=!excluded && metrics && insideBox(o) && fits;
 const stenosis=valid?Math.max(0,100*(1-metrics.area/(Math.PI*o.a*o.b))):null;
 $('degree').textContent=valid?'Freitag degree '+obstructionDegree(stenosis)+' · area-based estimate':'';
 $('qc').textContent=center?'Within centering tolerance':'Outside centering tolerance';$('qc').className=center?'badge':'warn';$('offset').textContent=!metrics?'Centroid unavailable':'ΔX '+dx.toFixed(1)+'%　 ΔY '+dy.toFixed(1)+'%';
 $('result').textContent=valid?stenosis.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'—';
-$('status').textContent=!metrics?'Trace one open lumen with a simple closed margin. Remove crossing or overlapping points.':!valid?'Keep both contours inside the frame and the inner lumen inside the reference.':!$('refok').checked?'Geometry preview · reference unconfirmed':!center?'Geometry preview · outside centering tolerance':!$('dist').checked?'Geometry preview · distance unconfirmed':'Manual measurement · checks complete';
+$('status').textContent=excluded?'Frame excluded · '+excluded:!metrics?'Trace one open lumen with a simple closed margin. Remove crossing or overlapping points.':!valid?'Keep both contours inside the frame and the inner lumen inside the reference.':!assessment?'Geometry preview · review frame suitability':!basis?'Geometry preview · select reference basis':!$('refok').checked?'Geometry preview · reference unconfirmed':!center?'Geometry preview · outside centering tolerance':!$('dist').checked?'Geometry preview · distance unconfirmed':'Manual measurement · checks complete';
 measurements[index] = {
-  stenosis, site:$('site').value, phase:$('phase').value,
-  confirmed: valid && center && $('refok').checked && $('dist').checked
+  stenosis, basis, excluded, site:$('site').value, phase:$('phase').value,
+  confirmed: assessment==='usable' && basis && valid && center && $('refok').checked && $('dist').checked
 };
 updateComparison();
 }
+$('basis').onchange=$('assessment').onchange=()=>{invalidate();draw()};
 $('site').onchange=$('phase').onchange=$('dist').onchange=draw;$('refok').onchange=draw;
 function point(e){return new DOMPoint(e.clientX,e.clientY).matrixTransform($('view').getScreenCTM().inverse())}
 $('view').onpointerdown=e=>{if(!shapes.inner||!(e.target.id===active||e.target.id==='margin'||e.target.dataset.vertex!==undefined||e.target.dataset.handle))return;if(e.target.dataset.vertex!==undefined)selected=Number(e.target.dataset.vertex);drag={vertex:e.target.dataset.vertex!==undefined,p:point(e),s:{...shapes[active]},axis:e.target.dataset.handle,id:e.pointerId};$('view').setPointerCapture(e.pointerId);draw()};
 $('view').onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const p=point(e),s=shapes[active],d=drag.s,t=d.t*Math.PI/180;if(drag.vertex){moveVertex(p.x,p.y);return}if(!drag.axis){s.x=Math.max(0,Math.min(w,d.x+p.x-drag.p.x));s.y=Math.max(0,Math.min(h,d.y+p.y-drag.p.y))}else{const dx=p.x-d.x,dy=p.y-d.y;s[drag.axis]=Math.max(.5,Math.min(Math.max(w,h)/2,Math.abs(drag.axis==='a'?dx*Math.cos(t)+dy*Math.sin(t):-dx*Math.sin(t)+dy*Math.cos(t))))}invalidate();draw()};$('view').onpointerup=$('view').onpointercancel=()=>drag=null;
-function load(src,label,demoRadius=0,current=++seq){const im=new Image();im.onload=()=>{if(current!==seq)return;$('name').className='';root.host.classList.add('loaded');w=im.naturalWidth;h=im.naturalHeight;drag=null;active='inner';vertices=[];selected=0;for(const id of ['mode','phase','site'])$(id).selectedIndex=0;$('img').setAttribute('href',src);$('img').setAttribute('width',w);$('img').setAttribute('height',h);$('view').setAttribute('viewBox','0 0 '+w+' '+h);Object.entries({x:w*.4,y:h*.4,width:w*.2,height:h*.2}).forEach(([k,v])=>$('zone').setAttribute(k,v));$('cross').setAttribute('d','M '+w*.47+' '+h*.5+' h '+w*.06+' M '+w*.5+' '+h*.47+' v '+h*.06);const m=Math.min(w,h);shapes={outer:{x:w/2,y:h/2,a:.23*m,b:.23*m,t:0},inner:{x:w/2,y:h/2,a:.1*m,b:.1*m,t:0}};if(demoRadius){shapes.outer.a=shapes.outer.b=120;shapes.inner.a=shapes.inner.b=demoRadius}
+function load(src,label,demoRadius=0,current=++seq){const im=new Image();im.onload=()=>{if(current!==seq)return;$('name').className='';root.host.classList.add('loaded');w=im.naturalWidth;h=im.naturalHeight;drag=null;active='inner';vertices=[];selected=0;for(const id of ['mode','phase','site','basis','assessment'])$(id).selectedIndex=0;$('img').setAttribute('href',src);$('img').setAttribute('width',w);$('img').setAttribute('height',h);$('view').setAttribute('viewBox','0 0 '+w+' '+h);Object.entries({x:w*.4,y:h*.4,width:w*.2,height:h*.2}).forEach(([k,v])=>$('zone').setAttribute(k,v));$('cross').setAttribute('d','M '+w*.47+' '+h*.5+' h '+w*.06+' M '+w*.5+' '+h*.47+' v '+h*.06);const m=Math.min(w,h);shapes={outer:{x:w/2,y:h/2,a:.23*m,b:.23*m,t:0},inner:{x:w/2,y:h/2,a:.1*m,b:.1*m,t:0}};if(demoRadius){shapes.outer.a=shapes.outer.b=120;shapes.inner.a=shapes.inner.b=demoRadius}
 $('dist').checked=false;invalidate();$('name').textContent=label+' · '+w+' × '+h+' px';draw()};im.onerror=()=>{if(current===seq) showError()};im.src=src}
 function showError(){ $('name').textContent='This image could not be opened. Choose a PNG, JPEG or WebP.'; $('name').className='error'}
 function openFile(file){
