@@ -20,7 +20,7 @@ main.single .summary,main.single .pair article:nth-child(2){display:none}main.si
 <ellipse id="outer" stroke="#41e1e4" fill="#41e1e4" fill-opacity=".06" vector-effect="non-scaling-stroke"/><ellipse id="inner" stroke="#ffb84e" fill="#ffb84e" fill-opacity=".12" vector-effect="non-scaling-stroke"/><polygon id="margin" stroke="#ffb84e" fill="#ffb84e" fill-opacity=".12" vector-effect="non-scaling-stroke"/><g id="handles"></g></svg></div><p class="caption">Cyan: reference lumen. Amber: residual lumen. Drag the selected contour to move it or drag a handle to resize it.</p></section>
 <aside><section class="box"><h2>Contour suggestion</h2><p class="hint" id="autoNote" role="status"></p></section><section class="box"><h2>Area stenosis</h2><strong class="result" id="result">—</strong><div id="degree"></div><div class="hint" id="status"></div></section>
 <section class="box"><h2>Active contour</h2><div class="tabs"><button id="outbtn">Outer reference</button><button id="inbtn">Inner lumen</button></div><label>Inner margin <select id="mode"><option value="ellipse">Ellipse</option><option value="trace">Editable polygon</option></select></label>
-<div id="edit" hidden><p class="hint">Drag the amber points along the visible lumen edge. Select a point below for finer adjustments.</p>
+<div id="edit" hidden><p class="hint">Drag an amber point to shape the lumen edge. Nearby points follow, with less movement farther along the contour.</p>
 <div class="row"><label>Point <select id="vertex"></select></label><button id="insert">Add point after</button><button id="remove">Remove point</button></div>
 <div class="row"><label>X (px) <input id="vertex_vx" type="number" step="any" style="width:6em"></label><label>Y (px) <input id="vertex_vy" type="number" step="any" style="width:6em"></label></div></div>
 <details><summary>Fine-tune position and size</summary><div id="sliders"></div></details></section>
@@ -174,7 +174,17 @@ const tracing=()=>$('mode').value==='trace';
 const imageVertices=()=>vertices.map(([x,y])=>coord(shapes.inner,x*shapes.inner.a,y*shapes.inner.b));
 function moveVertex(x,y) {
   const s=shapes.inner, t=s.t*Math.PI/180, dx=x-s.x, dy=y-s.y;
-  vertices[selected]=[(dx*Math.cos(t)+dy*Math.sin(t))/s.a,(-dx*Math.sin(t)+dy*Math.cos(t))/s.b];
+  const shiftX=(dx*Math.cos(t)+dy*Math.sin(t))/s.a-vertices[selected][0];
+  const shiftY=(-dx*Math.sin(t)+dy*Math.cos(t))/s.b-vertices[selected][1];
+  // A raised cosine blends displacement around both sides of the closed margin.
+  const reach=Math.max(2,vertices.length/6);
+  vertices=vertices.map(([vx,vy],index)=>{
+    const steps=Math.abs(index-selected);
+    const distance=Math.min(steps,vertices.length-steps);
+    if(distance>=reach)return [vx,vy];
+    const weight=(1+Math.cos(Math.PI*distance/reach))/2;
+    return [vx+weight*shiftX,vy+weight*shiftY];
+  });
   edited();
 }
 $('mode').onchange=()=>{
@@ -249,8 +259,8 @@ updateComparison();
 $('basis').onchange=$('assessment').onchange=()=>{invalidate();draw()};
 $('site').onchange=$('phase').onchange=$('dist').onchange=draw;$('refok').onchange=draw;
 function point(e){return new DOMPoint(e.clientX,e.clientY).matrixTransform($('view').getScreenCTM().inverse())}
-$('view').onpointerdown=e=>{if(!shapes.inner||!(e.target.id===active||e.target.id==='margin'||e.target.dataset.vertex!==undefined||e.target.dataset.handle))return;if(e.target.dataset.vertex!==undefined)selected=Number(e.target.dataset.vertex);drag={vertex:e.target.dataset.vertex!==undefined,p:point(e),s:{...shapes[active]},axis:e.target.dataset.handle,id:e.pointerId};$('view').setPointerCapture(e.pointerId);draw()};
-$('view').onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const p=point(e),s=shapes[active],d=drag.s,t=d.t*Math.PI/180;if(drag.vertex){moveVertex(p.x,p.y);return}if(!drag.axis){s.x=Math.max(0,Math.min(w,d.x+p.x-drag.p.x));s.y=Math.max(0,Math.min(h,d.y+p.y-drag.p.y))}else{const dx=p.x-d.x,dy=p.y-d.y;s[drag.axis]=Math.max(.5,Math.min(Math.max(w,h)/2,Math.abs(drag.axis==='a'?dx*Math.cos(t)+dy*Math.sin(t):-dx*Math.sin(t)+dy*Math.cos(t))))}edited()};$('view').onpointerup=$('view').onpointercancel=()=>drag=null;
+$('view').onpointerdown=e=>{if(!shapes.inner||!(e.target.id===active||e.target.id==='margin'||e.target.dataset.vertex!==undefined||e.target.dataset.handle))return;if(e.target.dataset.vertex!==undefined)selected=Number(e.target.dataset.vertex);drag={anchor:e.target.dataset.vertex!==undefined?imageVertices()[selected]:null,vertex:e.target.dataset.vertex!==undefined,p:point(e),s:{...shapes[active]},axis:e.target.dataset.handle,id:e.pointerId};$('view').setPointerCapture(e.pointerId);draw()};
+$('view').onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const p=point(e),s=shapes[active],d=drag.s,t=d.t*Math.PI/180;if(drag.vertex){moveVertex(drag.anchor[0]+p.x-drag.p.x,drag.anchor[1]+p.y-drag.p.y);return}if(!drag.axis){s.x=Math.max(0,Math.min(w,d.x+p.x-drag.p.x));s.y=Math.max(0,Math.min(h,d.y+p.y-drag.p.y))}else{const dx=p.x-d.x,dy=p.y-d.y;s[drag.axis]=Math.max(.5,Math.min(Math.max(w,h)/2,Math.abs(drag.axis==='a'?dx*Math.cos(t)+dy*Math.sin(t):-dx*Math.sin(t)+dy*Math.cos(t))))}edited()};$('view').onpointerup=$('view').onpointercancel=()=>drag=null;
 function load(src,label,current=++seq){const im=new Image();im.onload=()=>{if(current!==seq)return;$('name').className='';root.host.classList.add('loaded');w=im.naturalWidth;h=im.naturalHeight;drag=null;active='inner';vertices=[];selected=0;for(const id of ['mode','phase','site','basis','assessment'])$(id).selectedIndex=0;$('img').setAttribute('href',src);$('img').setAttribute('width',w);$('img').setAttribute('height',h);$('view').setAttribute('viewBox','0 0 '+w+' '+h);Object.entries({x:w*.4,y:h*.4,width:w*.2,height:h*.2}).forEach(([k,v])=>$('zone').setAttribute(k,v));$('cross').setAttribute('d','M '+w*.47+' '+h*.5+' h '+w*.06+' M '+w*.5+' '+h*.47+' v '+h*.06);const m=Math.min(w,h);shapes={outer:{x:w/2,y:h/2,a:.23*m,b:.23*m,t:0},inner:{x:w/2,y:h/2,a:.1*m,b:.1*m,t:0}};referencePlaced=false;
 let suggestion=null;
 try {suggestion=suggestContours(im)} catch(error) {console.warn('Contour suggestion unavailable',error.name)}
