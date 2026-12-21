@@ -17,10 +17,10 @@ main.single .summary,main.single .pair article:nth-child(2){display:none}main.si
 @media(min-width:850px){:host(.wide.loaded) .layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);align-items:start}:host(.wide) .stage{height:clamp(350px,58vh,700px)}}
 </style><h2 class="panelTitle"></h2><div class="tools"><label class="upload">Choose image <input id="file" type="file" accept="image/png,image/jpeg,image/webp"></label><select id="example" aria-label="Example image"><option value="" selected disabled>Select example</option><option value="0">Before dilation</option><option value="1">Immediately after dilation</option><option value="2">50 days after dilation</option></select><span id="name"></span></div><p class="hint" id="photoCredit" hidden>Clinical photograph from Fang, You, Sha &amp; Xiao (2016), <a href="https://doi.org/10.1186/s13019-016-0417-z">Figure 2</a>. Cropped panel, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. Acquisition distance is undocumented.</p>
 <div class="layout"><section class="panel"><div class="stage" id="stage"><button type="button" class="empty" id="choose"><b>＋</b><strong>Add image</strong><small>Drop a file or click to browse</small></button><svg id="view" aria-label="Bronchoscopy image with adjustable reference and lumen contours"><image id="img"/><rect id="zone" fill="none" stroke="#fff" stroke-dasharray="4 4" vector-effect="non-scaling-stroke" pointer-events="none"/><path id="cross" stroke="white" vector-effect="non-scaling-stroke" pointer-events="none"/>
-<ellipse id="outer" stroke="#41e1e4" fill="#41e1e4" fill-opacity=".06" vector-effect="non-scaling-stroke"/><ellipse id="inner" stroke="#ffb84e" fill="#ffb84e" fill-opacity=".12" vector-effect="non-scaling-stroke"/><polygon id="margin" stroke="#ffb84e" fill="#ffb84e" fill-opacity=".12" vector-effect="non-scaling-stroke"/><g id="handles"></g></svg></div><p class="caption">Cyan: reference lumen. Amber: residual lumen. Drag the selected contour to move it or drag a handle to resize it.</p></section>
+<ellipse id="outer" stroke="#41e1e4" fill="#41e1e4" fill-opacity=".06" vector-effect="non-scaling-stroke"/><ellipse id="inner" stroke="#ffb84e" fill="#ffb84e" fill-opacity=".12" vector-effect="non-scaling-stroke"/><polygon id="margin" stroke="#ffb84e" stroke-linejoin="round" fill="#ffb84e" fill-opacity=".12" vector-effect="non-scaling-stroke"/><g id="handles"></g></svg></div><p class="caption">Cyan: reference lumen. Amber: residual lumen. Drag the selected contour to move it or drag a handle to resize it.</p></section>
 <aside><section class="box"><h2>Contour suggestion</h2><p class="hint" id="autoNote" role="status"></p></section><section class="box"><h2>Area stenosis</h2><strong class="result" id="result">—</strong><div id="degree"></div><div class="hint" id="status"></div></section>
-<section class="box"><h2>Active contour</h2><div class="tabs"><button id="outbtn">Outer reference</button><button id="inbtn">Inner lumen</button></div><label>Inner margin <select id="mode"><option value="ellipse">Ellipse</option><option value="trace">Editable polygon</option></select></label>
-<div id="edit" hidden><p class="hint">Drag an amber point to shape the lumen edge. Nearby points follow, with less movement farther along the contour.</p>
+<section class="box"><h2>Active contour</h2><div class="tabs"><button id="outbtn">Outer reference</button><button id="inbtn">Inner lumen</button></div><label>Inner margin <select id="mode"><option value="ellipse">Ellipse</option><option value="trace">Editable curve</option></select></label>
+<div id="edit" hidden><button type="button" id="zoom" aria-pressed="false">Zoom to lumen</button> <label>Drag influence <select id="influence"><option value=".08">Fine</option><option value=".20" selected>Local</option><option value=".30">Broad</option></select></label><p class="hint">Drag an amber point to shape the lumen edge. Nearby points follow, with less movement farther along the contour.</p>
 <div class="row"><label>Point <select id="vertex"></select></label><button id="insert">Add point after</button><button id="remove">Remove point</button></div>
 <div class="row"><label>X (px) <input id="vertex_vx" type="number" step="any" style="width:6em"></label><label>Y (px) <input id="vertex_vy" type="number" step="any" style="width:6em"></label></div></div>
 <details><summary>Fine-tune position and size</summary><div id="sliders"></div></details></section>
@@ -73,6 +73,26 @@ function updateComparison() {
 function obstructionDegree(value) {
   return [0, 25, 50, 75, 90, 100].findIndex(limit => value <= limit);
 }
+// Sample a closed interpolating cubic so the painted outline and measured boundary coincide.
+function smoothMargin(knots){
+  const curve=[];
+  for(let i=0;i<knots.length;i++){
+    const at=offset=>knots[(i+offset+knots.length)%knots.length];
+    const a=at(-1),b=at(0),c=at(1),d=at(2);
+    const span=Math.hypot(c[0]-b[0],c[1]-b[1]);
+    function tangent(previous,next){
+      const dx=next[0]-previous[0],dy=next[1]-previous[1];
+      const factor=span/Math.max(1e-9,Math.hypot(dx,dy));
+      return [factor*dx,factor*dy];
+    }
+    const start=tangent(a,c),end=tangent(b,d);
+    for(let step=0;step<10;step++){
+      const t=step/10,u=1-t;
+      curve.push(b.map((v,k)=>(1+2*t)*u*u*v+t*u*u*start[k]+t*t*(3-2*t)*c[k]-t*t*u*end[k]));
+    }
+  }
+  return curve;
+}
 function polygonMetrics(points) {
   // Non-adjacent edges may neither cross nor touch.
   const cross = (a,b,c) => (b[0]-a[0])*(c[1]-a[1])-(b[1]-a[1])*(c[0]-a[0]);
@@ -108,7 +128,7 @@ function suggestContours(image) {
   const pixels=ctx.getImageData(0,0,width,height).data;
   function light(x,y){
     const k=4*(Math.round(y)*width+Math.round(x));
-    return .299*pixels[k]+.587*pixels[k+1]+.114*pixels[k+2];
+    return .65*pixels[k]+.25*pixels[k+1]+.10*pixels[k+2];
   }
   let cx=width/2,cy=height/2,best=Infinity;
   for(let y=Math.floor(height*.36);y<=height*.64;y+=2){
@@ -118,22 +138,48 @@ function suggestContours(image) {
       if(score<best){best=score;cx=x;cy=y;}
     }
   }
+  // Estimate a local contrast level from tissue around the dark seed.
+  const ring=[];
+  for(let n=0;n<64;n++){
+    const angle=n*Math.PI/32;
+    ring.push(light(cx+.26*size*Math.cos(angle),cy+.26*size*Math.sin(angle)));
+  }
+  ring.sort((a,b)=>a-b);
+  const core=light(cx,cy), contrast=ring[32]-core;
+  if(contrast<20)return null;
+  const threshold=core+.30*contrast;
   const rays=[];
-  for(let n=0;n<32;n++){
-    const angle=n*Math.PI/16,dx=Math.cos(angle),dy=Math.sin(angle);
-    let inner=0,outer=0;
-    for(let r=4;r<size*.48;r++){
+  for(let n=0;n<48;n++){
+    const angle=n*Math.PI/24,dx=Math.cos(angle),dy=Math.sin(angle);
+    let inner=0,outer=0,brightRun=0;
+    for(let r=2;r<size*.48;r++){
       const x=cx+r*dx,y=cy+r*dy;
       if(x<3||y<3||x>width-4||y>height-4)break;
-      const near=light(x-2*dx,y-2*dy),far=light(x+2*dx,y+2*dy);
-      if(!inner && far-near>18 && far>best+18)inner=r;
-      else if(inner && r>inner+5 && near-far>20){outer=r;break;}
+      const brightness=(light(x,y)*2+light(x-dy,y+dx)+light(x+dy,y-dx))/4;
+      brightRun=brightness>=threshold?brightRun+1:0;
+      if(!inner && brightRun>=3)inner=r-2;
+      if(inner && r>inner+5 && light(x-2*dx,y-2*dy)-light(x+2*dx,y+2*dy)>20){outer=r;break;}
     }
     rays.push({inner,outer,dx,dy});
   }
-  if(rays.some(ray=>!ray.inner))return null;
+  // Bridge isolated shadowed directions only when both neighboring edges are nearby.
+  if(rays.filter(ray=>!ray.inner).length>rays.length/6)return null;
+  const observed=rays.map(ray=>ray.inner);
+  for(let k=0;k<rays.length;k++){
+    if(observed[k])continue;
+    let left=1,right=1;
+    while(!observed[(k-left+48)%48])left++;
+    while(!observed[(k+right)%48])right++;
+    if(left+right>6)return null;
+    rays[k].inner=(right*observed[(k-left+48)%48]+left*observed[(k+right)%48])/(left+right);
+  }
   const sx=image.naturalWidth/width,sy=image.naturalHeight/height;
-  const points=rays.map(({inner,dx,dy})=>[(cx+inner*dx)*sx,(cy+inner*dy)*sy]);
+  const points=[];
+  for(let k=0;k<rays.length;k+=3){
+    const local=[-2,-1,0,1,2].map(off=>rays[(k+off+48)%48].inner).sort((a,b)=>a-b);
+    const radius=(local[1]+2*local[2]+local[3])/4;
+    points.push([(cx+radius*rays[k].dx)*sx,(cy+radius*rays[k].dy)*sy]);
+  }
   // Accept an outer candidate only when image edges support a single ellipse.
   let outer=null;
   if(rays.every(ray=>ray.outer)){
@@ -173,22 +219,44 @@ let w=1,h=1,shapes={},active='inner',drag=null,seq=0;
 let vertices=[], selected=0, referencePlaced=false, lumenPlaced=false;
 const tracing=()=>$('mode').value==='trace';
 const imageVertices=()=>vertices.map(([x,y])=>coord(shapes.inner,x*shapes.inner.a,y*shapes.inner.b));
+function frameView(){
+  $('view').setAttribute('viewBox',[0,0,w,h].join(' '));
+  $('zoom').setAttribute('aria-pressed','false');
+  $('zoom').textContent='Zoom to lumen';
+}
+$('zoom').onclick=()=>{
+  if($('zoom').getAttribute('aria-pressed')==='true'){frameView();return}
+  const pts=imageVertices(),xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);
+  const left=Math.min(...xs),top=Math.min(...ys);
+  const width=Math.max(...xs)-left,height=Math.max(...ys)-top;
+  const side=Math.max(12,2*Math.max(width,height));
+  $('view').setAttribute('viewBox',[left+(width-side)/2,top+(height-side)/2,side,side].join(' '));
+  $('zoom').setAttribute('aria-pressed','true');
+  $('zoom').textContent='Show full frame';
+};
 function moveVertex(x,y) {
   const s=shapes.inner, t=s.t*Math.PI/180, dx=x-s.x, dy=y-s.y;
-  const shiftX=(dx*Math.cos(t)+dy*Math.sin(t))/s.a-vertices[selected][0];
-  const shiftY=(-dx*Math.sin(t)+dy*Math.cos(t))/s.b-vertices[selected][1];
-  // A raised cosine blends displacement around both sides of the closed margin.
-  const reach=Math.max(2,vertices.length/6);
-  vertices=vertices.map(([vx,vy],index)=>{
-    const steps=Math.abs(index-selected);
-    const distance=Math.min(steps,vertices.length-steps);
-    if(distance>=reach)return [vx,vy];
-    const weight=(1+Math.cos(Math.PI*distance/reach))/2;
+  const origin=(drag?.knots||vertices)[selected];
+  const shiftX=(dx*Math.cos(t)+dy*Math.sin(t))/s.a-origin[0];
+  const shiftY=(-dx*Math.sin(t)+dy*Math.cos(t))/s.b-origin[1];
+  // Freeze arc lengths at the start of each gesture so dragging back restores the margin.
+  const base=drag?.knots||vertices;
+  const offsets=[0];
+  for(let j=0;j<base.length;j++){
+    const a=base[j],b=base[(j+1)%base.length];
+    offsets.push(offsets[j]+Math.hypot((b[0]-a[0])*s.a,(b[1]-a[1])*s.b));
+  }
+  const perimeter=offsets[base.length],reach=perimeter*Number($('influence').value);
+  vertices=base.map(([vx,vy],index)=>{
+    const separation=Math.abs(offsets[index]-offsets[selected]);
+    const distance=Math.min(separation,perimeter-separation);
+    const weight=index===selected?1:distance>=reach?0:(1+Math.cos(Math.PI*distance/reach))/2;
     return [vx+weight*shiftX,vy+weight*shiftY];
   });
   edited();
 }
 $('mode').onchange=()=>{
+  frameView();
   if(tracing() && !vertices.length) vertices=Array.from({length:16},(_,k)=>[Math.cos(k*Math.PI/8),Math.sin(k*Math.PI/8)]);
   active='inner';invalidate();draw();
 };
@@ -202,13 +270,13 @@ $('insert').onclick=()=>{
   vertices.splice(++selected,0,[(a[0]+b[0])/2,(a[1]+b[1])/2]);invalidate();draw();
 };
 $('remove').onclick=()=>{if(vertices.length>3){vertices.splice(selected,1);selected%=vertices.length;invalidate();draw()}};
-function paintMargin(points) {
+function paintMargin(points,outline) {
   const show=tracing(),editing=show && active==='inner';
   $('inner').style.display=show?'none':'';
   $('margin').style.display=show?'':'none';
   $('edit').hidden=!editing;
   if(!show)return;
-  $('margin').setAttribute('points',points.map(p=>p.join(',')).join(' '));
+  $('margin').setAttribute('points',outline.map(p=>p.join(',')).join(' '));
   $('margin').setAttribute('stroke-width',editing?2.6:1.6);
   $('margin').style.pointerEvents=editing?'all':'none';
   if(!editing)return;
@@ -218,7 +286,7 @@ function paintMargin(points) {
   $('vertex_vx').value=points[selected][0].toFixed(2);$('vertex_vy').value=points[selected][1].toFixed(2);
   points.forEach(([x,y],k)=>{
     const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
-    for(const [attr,val] of Object.entries({cx:x,cy:y,r:Math.min(w,h)*.012,fill:k===selected?'white':'#ffb84e',stroke:'#182d32'}))dot.setAttribute(attr,val);
+    for(const [attr,val] of Object.entries({cx:x,cy:y,r:Math.min(Math.min(w,h)*.009,Math.max(.45,Math.min(shapes.inner.a,shapes.inner.b)*.085)),fill:k===selected?'white':'#ffb84e',stroke:'#182d32'}))dot.setAttribute(attr,val);
     dot.dataset.vertex=k;dot.style.cursor='crosshair';$('handles').append(dot);
   });
 }
@@ -226,20 +294,21 @@ const specs=[['x','Center X'],['y','Center Y'],['a','Radius X'],['b','Radius Y']
 for(const [key,label] of specs){const l=document.createElement('label');l.className='slider';l.innerHTML='<span>'+label+'</span><input type="range" id="s'+key+'"><output id="v'+key+'"></output>';$('sliders').append(l);$('s'+key).oninput=e=>{shapes[active][key]=Number(e.target.value);edited()}}
 function invalidate(){ $('refok').checked=false }
 function edited(){if(active==='outer')referencePlaced=true;else lumenPlaced=true;invalidate();draw()}
-function select(k){active=k;draw()}
+function select(k){if(k==='outer')frameView();active=k;draw()}
 $('outbtn').onclick=()=>select('outer');$('inbtn').onclick=()=>select('inner');
 function insideBox(s){const t=s.t*Math.PI/180,dx=Math.hypot(s.a*Math.cos(t),s.b*Math.sin(t)),dy=Math.hypot(s.a*Math.sin(t),s.b*Math.cos(t));return s.x-dx>=0&&s.x+dx<=w&&s.y-dy>=0&&s.y+dy<=h}
 function coord(s,dx,dy){const t=s.t*Math.PI/180;return [s.x+dx*Math.cos(t)-dy*Math.sin(t),s.y+dx*Math.sin(t)+dy*Math.cos(t)]}
 function contained(i,o){const t=o.t*Math.PI/180;for(let k=0;k<720;k++){const f=k*Math.PI/360,[x,y]=coord(i,i.a*Math.cos(f),i.b*Math.sin(f)),dx=x-o.x,dy=y-o.y;if(((dx*Math.cos(t)+dy*Math.sin(t))/o.a)**2+((-dx*Math.sin(t)+dy*Math.cos(t))/o.b)**2>1.000001)return false}return true}
 function draw(){if(!shapes.inner)return;const i=shapes.inner,o=shapes.outer,s=shapes[active];for(const k of ['outer','inner']){const v=shapes[k],e=$(k);Object.entries({cx:v.x,cy:v.y,rx:v.a,ry:v.b,transform:'rotate('+v.t+' '+v.x+' '+v.y+')','stroke-width':k===active?2.6:1.6,'pointer-events':k===active?'all':'none'}).forEach(([a,b])=>e.setAttribute(a,b))}
-$('handles').replaceChildren();const points=imageVertices();paintMargin(points);if(!(tracing()&&active==='inner'))for(const [dx,dy,key] of [[s.a,0,'a'],[0,s.b,'b']]){const [x,y]=coord(s,dx,dy),el=document.createElementNS('http://www.w3.org/2000/svg','circle');for(const [k,v] of Object.entries({cx:x,cy:y,r:Math.min(w,h)*.015,fill:active==='inner'?'#ffb84e':'#41e1e4',stroke:'#182d32'}))el.setAttribute(k,v);el.dataset.handle=key;el.style.cursor='crosshair';$('handles').append(el)}
+$('outer').setAttribute('stroke-dasharray',referencePlaced?'none':'5 4');
+$('handles').replaceChildren();const points=imageVertices(),outline=tracing()?smoothMargin(points):[];paintMargin(points,outline);if(!(tracing()&&active==='inner'))for(const [dx,dy,key] of [[s.a,0,'a'],[0,s.b,'b']]){const [x,y]=coord(s,dx,dy),el=document.createElementNS('http://www.w3.org/2000/svg','circle');for(const [k,v] of Object.entries({cx:x,cy:y,r:Math.min(w,h)*.015,fill:active==='inner'?'#ffb84e':'#41e1e4',stroke:'#182d32'}))el.setAttribute(k,v);el.dataset.handle=key;el.style.cursor='crosshair';$('handles').append(el)}
 for(const [key] of specs){const el=$('s'+key);el.min=key==='t'?-90:'ab'.includes(key)?0.5:0;el.max=key==='t'?90:key==='x'?w:key==='y'?h:Math.max(w,h)/2;el.step=key==='t'?1:.1;el.value=s[key];$('v'+key).value=s[key].toFixed(key==='t'?0:1)+(key==='t'?'°':' px')}
 $('inbtn').setAttribute('aria-pressed',active==='inner');$('outbtn').setAttribute('aria-pressed',active==='outer');
-const metrics=tracing()?polygonMetrics(points):{area:Math.PI*i.a*i.b,x:i.x,y:i.y};
+const metrics=tracing()?polygonMetrics(outline):{area:Math.PI*i.a*i.b,x:i.x,y:i.y};
 const dx=100*((metrics?.x??NaN)/w-.5),dy=100*((metrics?.y??NaN)/h-.5);
 const center=Math.abs(dx)<=10.000001&&Math.abs(dy)<=10.000001;
 const angle=o.t*Math.PI/180;
-const fits=tracing()?points.every(([x,y])=>{
+const fits=tracing()?outline.every(([x,y])=>{
   const dx=x-o.x,dy=y-o.y;
   return ((dx*Math.cos(angle)+dy*Math.sin(angle))/o.a)**2+((-dx*Math.sin(angle)+dy*Math.cos(angle))/o.b)**2<=1.000001;
 }):insideBox(i)&&contained(i,o);
@@ -260,9 +329,9 @@ updateComparison();
 $('basis').onchange=$('assessment').onchange=()=>{invalidate();draw()};
 $('site').onchange=$('phase').onchange=$('dist').onchange=draw;$('refok').onchange=draw;
 function point(e){return new DOMPoint(e.clientX,e.clientY).matrixTransform($('view').getScreenCTM().inverse())}
-$('view').onpointerdown=e=>{if(!shapes.inner||!(e.target.id===active||e.target.id==='margin'||e.target.dataset.vertex!==undefined||e.target.dataset.handle))return;if(e.target.dataset.vertex!==undefined)selected=Number(e.target.dataset.vertex);drag={anchor:e.target.dataset.vertex!==undefined?imageVertices()[selected]:null,vertex:e.target.dataset.vertex!==undefined,p:point(e),s:{...shapes[active]},axis:e.target.dataset.handle,id:e.pointerId};$('view').setPointerCapture(e.pointerId);draw()};
+$('view').onpointerdown=e=>{if(!shapes.inner||!(e.target.id===active||e.target.id==='margin'||e.target.dataset.vertex!==undefined||e.target.dataset.handle))return;if(e.target.dataset.vertex!==undefined)selected=Number(e.target.dataset.vertex);drag={knots:e.target.dataset.vertex!==undefined?vertices:null,anchor:e.target.dataset.vertex!==undefined?imageVertices()[selected]:null,vertex:e.target.dataset.vertex!==undefined,p:point(e),s:{...shapes[active]},axis:e.target.dataset.handle,id:e.pointerId};$('view').setPointerCapture(e.pointerId);draw()};
 $('view').onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const p=point(e),s=shapes[active],d=drag.s,t=d.t*Math.PI/180;if(drag.vertex){moveVertex(drag.anchor[0]+p.x-drag.p.x,drag.anchor[1]+p.y-drag.p.y);return}if(!drag.axis){s.x=Math.max(0,Math.min(w,d.x+p.x-drag.p.x));s.y=Math.max(0,Math.min(h,d.y+p.y-drag.p.y))}else{const dx=p.x-d.x,dy=p.y-d.y;s[drag.axis]=Math.max(.5,Math.min(Math.max(w,h)/2,Math.abs(drag.axis==='a'?dx*Math.cos(t)+dy*Math.sin(t):-dx*Math.sin(t)+dy*Math.cos(t))))}edited()};$('view').onpointerup=$('view').onpointercancel=()=>drag=null;
-function load(src,label,current=++seq,isSample=false){const im=new Image();im.onload=()=>{if(current!==seq)return;$('photoCredit').hidden=!isSample;$('name').className='';root.host.classList.add('loaded');w=im.naturalWidth;h=im.naturalHeight;drag=null;active='inner';vertices=[];selected=0;for(const id of ['mode','phase','site','basis','assessment'])$(id).selectedIndex=0;$('img').setAttribute('href',src);$('img').setAttribute('width',w);$('img').setAttribute('height',h);$('view').setAttribute('viewBox','0 0 '+w+' '+h);Object.entries({x:w*.4,y:h*.4,width:w*.2,height:h*.2}).forEach(([k,v])=>$('zone').setAttribute(k,v));$('cross').setAttribute('d','M '+w*.47+' '+h*.5+' h '+w*.06+' M '+w*.5+' '+h*.47+' v '+h*.06);const m=Math.min(w,h);shapes={outer:{x:w/2,y:h/2,a:.23*m,b:.23*m,t:0},inner:{x:w/2,y:h/2,a:.1*m,b:.1*m,t:0}};referencePlaced=false;
+function load(src,label,current=++seq,isSample=false){const im=new Image();im.onload=()=>{if(current!==seq)return;$('photoCredit').hidden=!isSample;$('name').className='';root.host.classList.add('loaded');w=im.naturalWidth;h=im.naturalHeight;drag=null;active='inner';vertices=[];selected=0;for(const id of ['mode','phase','site','basis','assessment'])$(id).selectedIndex=0;$('img').setAttribute('href',src);$('img').setAttribute('width',w);$('img').setAttribute('height',h);frameView();Object.entries({x:w*.4,y:h*.4,width:w*.2,height:h*.2}).forEach(([k,v])=>$('zone').setAttribute(k,v));$('cross').setAttribute('d','M '+w*.47+' '+h*.5+' h '+w*.06+' M '+w*.5+' '+h*.47+' v '+h*.06);const m=Math.min(w,h);shapes={outer:{x:w/2,y:h/2,a:.23*m,b:.23*m,t:0},inner:{x:w/2,y:h/2,a:.1*m,b:.1*m,t:0}};referencePlaced=false;
 let suggestion=null;
 try {suggestion=suggestContours(im)} catch(error) {console.warn('Contour suggestion unavailable',error.name)}
 lumenPlaced=Boolean(suggestion);
@@ -276,7 +345,7 @@ if(suggestion){
   if(suggestion.outer){shapes.outer=suggestion.outer;referencePlaced=true}
 }
 $('autoNote').textContent=suggestion
-  ? (referencePlaced?'Image edges suggested both contours. Verify the cyan ellipse against anatomical landmarks before use.':'An inner margin was suggested. Fit the cyan reference ellipse manually.')
+  ? (referencePlaced?'Image edges suggested both contours. Verify the cyan ellipse against anatomical landmarks before use.':'Review the amber lumen margin. The dashed cyan ellipse is a starting guide. Fit it manually to the reference wall.')
   : 'No reliable edge suggestion. Fit both starting contours manually.';
 $('dist').checked=false;invalidate();$('name').textContent=label+' · '+w+' × '+h+' px';draw()};im.onerror=()=>{if(current===seq) showError()};im.src=src}
 function showError(){ $('name').textContent='This image could not be opened. Choose a PNG, JPEG or WebP.'; $('name').className='error'}
