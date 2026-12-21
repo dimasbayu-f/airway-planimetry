@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Airway Planimetry · Bronchoscopy comparison</title>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Airway Planimetry · Bronchoscopic measurement</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f3f5f2;color:#192c30;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}header{background:#13393d;color:white;padding:22px max(4vw,18px);display:flex;align-items:center;justify-content:space-between;gap:16px}h1{font-size:clamp(23px,3vw,35px);letter-spacing:-1px;margin:0}header small{color:#c9e6de}main{max-width:1180px;margin:24px auto;padding:0 18px}.tools,.tabs,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}button,select,.upload,input[type=number]{font:inherit;padding:8px 12px;background:white;color:#18393b;border:1px solid #b5c6c4;border-radius:7px}button,select,.upload{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #008a86}.upload,button[aria-pressed=true]{background:#185855;color:white}.tools{margin-bottom:14px}.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(295px,1fr);gap:16px}.panel,aside{background:white;border:1px solid #cfdbd6;border-radius:13px;padding:18px}.stage{background:#0d1e21;border-radius:8px;display:grid;place-items:center;height:clamp(330px,55vh,620px);overflow:hidden}svg{width:100%;height:100%;touch-action:none;user-select:none}svg ellipse{cursor:move}.caption,.hint{color:#50666a;font-size:13px}.caption{margin:10px 0 0}.result{font-size:40px;letter-spacing:-2px;line-height:1.2;font-variant-numeric:tabular-nums}.box{padding-bottom:13px;border-bottom:1px solid #dbe3df;margin-bottom:12px}h2{font-size:16px;margin:0 0 7px}.slider{display:grid;grid-template-columns:74px 1fr 55px;gap:7px;align-items:center;margin:8px 0}.slider output{text-align:right;font-size:13px}input[type=range]{width:100%;accent-color:#196863}input[type=checkbox]{accent-color:#196863}section p{margin:6px 0}.tabs{margin-bottom:10px}.badge{font-weight:650;color:#075e48}.warn{color:#a14322}.foot{margin-top:14px;font-size:14px}label input[type=file]{width:1px;opacity:0;position:absolute}.upload:focus-within{outline:3px solid #008a86}@media(max-width:760px){.layout{grid-template-columns:1fr}.stage{height:420px}header{align-items:start;flex-direction:column;gap:2px}}
 </style>
@@ -9,14 +9,16 @@ main{max-width:1380px}.pair{display:grid;grid-template-columns:repeat(2,minmax(0
 </style>
 <style>
 body{background:#f3f6f7;color:#1c3442}header{padding:14px max(4vw,20px);background:#102c3a;border-bottom:3px solid #5cd9bf}header h1{font-size:22px;letter-spacing:-.7px}header h1 span{font-weight:400;color:#adede1}main{max-width:1240px}.lead{display:flex;align-items:center;justify-content:space-between;gap:18px;margin:24px 0 18px}.lead h2{font-size:clamp(24px,3.4vw,38px);line-height:1.15;letter-spacing:-1.4px}.lead p{color:#4b646d;margin:7px 0}.lead button{white-space:nowrap}.summary{border:1px solid #c5d3d9;border-radius:15px;box-shadow:0 4px 16px #23384409}.summary h2{font-size:14px;color:#44616e}.stats{margin:8px 0}.stats div+div{border-left:1px solid #d9e4e7;padding-left:16px}.stats strong{font-size:29px}.hint{line-height:1.6}@media(max-width:600px){.lead{align-items:start;flex-direction:column}.stats div:nth-child(3){border:0;padding:0}main{padding:0 10px}}
-</style><main><div class="lead"><div><h2>Compare bronchoscopic images</h2><p>Fit the reference and residual lumen in each frame to measure change in airway narrowing.</p></div><button id="demo" type="button">Try a sample pair</button></div><section class="summary"><h2>Stenosis comparison</h2><div class="stats"><div><span>Baseline</span><strong id="base">—</strong></div><div><span>Follow-up</span><strong id="follow">—</strong></div><div><span>Change in stenosis</span><strong id="change">—</strong></div><div><span>Relative change</span><strong id="relative">—</strong></div></div><p id="comparisonNote" class="hint" aria-live="polite">Add a baseline and follow-up frame, or try the sample pair.</p></section><div class="pair"><article></article><article></article></div><template id="editor"><style>
+main.single .summary,main.single .pair article:nth-child(2){display:none}main.single .pair{grid-template-columns:minmax(0,1fr)}
+</style><main class="single"><div class="lead"><div><h2>Airway Planimetry</h2><p>Measurement of airway narrowing on a bronchoscopic image.</p></div><div class="row"><button id="demo" type="button">Try a sample</button><button id="pairMode" aria-expanded="false">Add follow-up</button></div></div><section class="summary"><h2>Stenosis comparison</h2><div class="stats"><div><span>Baseline</span><strong id="base">—</strong></div><div><span>Follow-up</span><strong id="follow">—</strong></div><div><span>Change in stenosis</span><strong id="change">—</strong></div><div><span>Relative change</span><strong id="relative">—</strong></div></div><p id="comparisonNote" class="hint" aria-live="polite">Add a baseline and follow-up frame, or try the sample pair.</p></section><div class="pair"><article></article><article></article></div><template id="editor"><style>
 *{box-sizing:border-box}body{margin:0;background:#f3f5f2;color:#192c30;font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}header{background:#13393d;color:white;padding:22px max(4vw,18px);display:flex;align-items:center;justify-content:space-between;gap:16px}h1{font-size:clamp(23px,3vw,35px);letter-spacing:-1px;margin:0}header small{color:#c9e6de}main{max-width:1180px;margin:24px auto;padding:0 18px}.tools,.tabs,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}button,select,.upload,input[type=number]{font:inherit;padding:8px 12px;background:white;color:#18393b;border:1px solid #b5c6c4;border-radius:7px}button,select,.upload{cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #008a86}.upload,button[aria-pressed=true]{background:#185855;color:white}.tools{margin-bottom:14px}.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(295px,1fr);gap:16px}.panel,aside{background:white;border:1px solid #cfdbd6;border-radius:13px;padding:18px}.stage{background:#0d1e21;border-radius:8px;display:grid;place-items:center;height:clamp(330px,55vh,620px);overflow:hidden}svg{width:100%;height:100%;touch-action:none;user-select:none}svg ellipse{cursor:move}.caption,.hint{color:#50666a;font-size:13px}.caption{margin:10px 0 0}.result{font-size:40px;letter-spacing:-2px;line-height:1.2;font-variant-numeric:tabular-nums}.box{padding-bottom:13px;border-bottom:1px solid #dbe3df;margin-bottom:12px}h2{font-size:16px;margin:0 0 7px}.slider{display:grid;grid-template-columns:74px 1fr 55px;gap:7px;align-items:center;margin:8px 0}.slider output{text-align:right;font-size:13px}input[type=range]{width:100%;accent-color:#196863}input[type=checkbox]{accent-color:#196863}section p{margin:6px 0}.tabs{margin-bottom:10px}.badge{font-weight:650;color:#075e48}.warn{color:#a14322}.foot{margin-top:14px;font-size:14px}label input[type=file]{width:1px;opacity:0;position:absolute}.upload:focus-within{outline:3px solid #008a86}@media(max-width:760px){.layout{grid-template-columns:1fr}.stage{height:420px}header{align-items:start;flex-direction:column;gap:2px}}
 </style><style>:host{display:block;min-width:0;background:white;border:1px solid #cfdbd6;border-radius:12px;padding:16px}h2.panelTitle{font-size:22px}.layout{display:block}.panel,aside{padding:0;border:0}.stage{height:clamp(300px,44vh,480px);position:relative}.caption{margin-bottom:12px}.tools{min-height:48px}#name{font-size:12px;overflow-wrap:anywhere}.empty{display:none;color:white;position:absolute}.stage svg{height:100%}:host(:not(.loaded)) .empty{display:block}:host(:not(.loaded)) aside{display:none}.result{font-size:30px}</style><style>
 :host{border-color:#c7d5d8;box-shadow:0 3px 12px #16354208}.panelTitle{margin:0 0 10px}.stage{background:#102531;border-radius:10px;height:clamp(230px,34vh,450px)}.stage.over{outline:4px solid #35af9c}.empty{display:none;background:#193543;border:1px dashed #79959f;color:white;width:82%;height:72%;border-radius:9px}.empty b,.empty strong,.empty small{display:block;margin:4px}.empty b{font-size:29px;color:#7bdcc9}.empty small{font-size:13px;color:#bfd0d5}.tools{margin-bottom:10px}.caption{line-height:1.5}.box{padding:8px 0 14px}.result{color:#126859}.slider input{min-width:0}.slider{grid-template-columns:65px minmax(0,1fr) 62px}summary{cursor:pointer;padding:8px 0;color:#285563}#name{overflow-wrap:anywhere;max-width:100%}.tabs button{flex:1}.upload{display:inline-flex;align-items:center}.upload,button,select{min-height:42px}.error{color:#992f28}
+@media(min-width:850px){:host(.wide.loaded) .layout{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(300px,1fr);align-items:start}:host(.wide) .stage{height:clamp(350px,58vh,700px)}}
 </style><h2 class="panelTitle"></h2><div class="tools"><label class="upload">Choose image <input id="file" type="file" accept="image/png,image/jpeg,image/webp"></label><select id="example" aria-label="Example image"><option value="" selected disabled>Select example</option><option value="0">Example 1</option><option value="1">Example 2</option><option value="2">Example 3</option></select><span id="name"></span></div>
 <div class="layout"><section class="panel"><div class="stage" id="stage"><button type="button" class="empty" id="choose"><b>＋</b><strong>Add image</strong><small>Drop a file or click to browse</small></button><svg id="view" aria-label="Bronchoscopy image with adjustable reference and lumen contours"><image id="img"/><rect id="zone" fill="none" stroke="#fff" stroke-dasharray="4 4" vector-effect="non-scaling-stroke" pointer-events="none"/><path id="cross" stroke="white" vector-effect="non-scaling-stroke" pointer-events="none"/>
 <ellipse id="outer" stroke="#41e1e4" fill="#41e1e4" fill-opacity=".06" vector-effect="non-scaling-stroke"/><ellipse id="inner" stroke="#ffb84e" fill="#ffb84e" fill-opacity=".12" vector-effect="non-scaling-stroke"/><polygon id="margin" stroke="#ffb84e" fill="#ffb84e" fill-opacity=".12" vector-effect="non-scaling-stroke"/><g id="handles"></g></svg></div><p class="caption">Cyan: reference lumen. Amber: residual lumen. Drag the selected contour to move it or drag a handle to resize it.</p></section>
-<aside><section class="box"><h2>Area stenosis</h2><strong class="result" id="result">—</strong><div id="degree"></div><div class="hint" id="status"></div></section>
+<aside><section class="box"><h2>Contour suggestion</h2><p class="hint" id="autoNote" role="status"></p></section><section class="box"><h2>Area stenosis</h2><strong class="result" id="result">—</strong><div id="degree"></div><div class="hint" id="status"></div></section>
 <section class="box"><h2>Active contour</h2><div class="tabs"><button id="outbtn">Outer reference</button><button id="inbtn">Inner lumen</button></div><label>Inner margin <select id="mode"><option value="ellipse">Ellipse</option><option value="trace">Editable polygon</option></select></label>
 <div id="edit" hidden><p class="hint">Drag the amber points along the visible lumen edge. Select a point below for finer adjustments.</p>
 <div class="row"><label>Point <select id="vertex"></select></label><button id="insert">Add point after</button><button id="remove">Remove point</button></div>
@@ -89,28 +91,91 @@ function polygonMetrics(points) {
   }
   return Math.abs(twiceArea)>1e-8 ? {area:Math.abs(twiceArea)/2,x:sumX/(3*twiceArea),y:sumY/(3*twiceArea)} : null;
 }
+// Sample brightness transitions along rays in a small, same-aspect-ratio image.
+function suggestContours(image) {
+  const scale=Math.min(1,240/Math.max(image.naturalWidth,image.naturalHeight));
+  const canvas=document.createElement('canvas');
+  const width=canvas.width=Math.round(image.naturalWidth*scale);
+  const height=canvas.height=Math.round(image.naturalHeight*scale);
+  const size=Math.min(width,height);
+  if(size<48)return null;
+  const ctx=canvas.getContext('2d');
+  ctx.drawImage(image,0,0,width,height);
+  const pixels=ctx.getImageData(0,0,width,height).data;
+  function light(x,y){
+    const k=4*(Math.round(y)*width+Math.round(x));
+    return .299*pixels[k]+.587*pixels[k+1]+.114*pixels[k+2];
+  }
+  let cx=width/2,cy=height/2,best=Infinity;
+  for(let y=Math.floor(height*.36);y<=height*.64;y+=2){
+    for(let x=Math.floor(width*.36);x<=width*.64;x+=2){
+      const intensity=(light(x,y)+light(x-2,y)+light(x+2,y)+light(x,y-2)+light(x,y+2))/5;
+      const score=intensity+55*Math.hypot((x-width/2)/size,(y-height/2)/size);
+      if(score<best){best=score;cx=x;cy=y;}
+    }
+  }
+  const rays=[];
+  for(let n=0;n<32;n++){
+    const angle=n*Math.PI/16,dx=Math.cos(angle),dy=Math.sin(angle);
+    let inner=0,outer=0;
+    for(let r=4;r<size*.48;r++){
+      const x=cx+r*dx,y=cy+r*dy;
+      if(x<3||y<3||x>width-4||y>height-4)break;
+      const near=light(x-2*dx,y-2*dy),far=light(x+2*dx,y+2*dy);
+      if(!inner && far-near>18 && far>best+18)inner=r;
+      else if(inner && r>inner+5 && near-far>20){outer=r;break;}
+    }
+    rays.push({inner,outer,dx,dy});
+  }
+  if(rays.some(ray=>!ray.inner))return null;
+  const sx=image.naturalWidth/width,sy=image.naturalHeight/height;
+  const points=rays.map(({inner,dx,dy})=>[(cx+inner*dx)*sx,(cy+inner*dy)*sy]);
+  // Accept an outer candidate only when image edges support a single ellipse.
+  let outer=null;
+  if(rays.every(ray=>ray.outer)){
+    const edge=rays.map(({outer,dx,dy})=>[(cx+outer*dx)*sx,(cy+outer*dy)*sy]);
+    const xs=edge.map(p=>p[0]),ys=edge.map(p=>p[1]);
+    const a=(Math.max(...xs)-Math.min(...xs))/2,b=(Math.max(...ys)-Math.min(...ys))/2;
+    const x=Math.min(...xs)+a,y=Math.min(...ys)+b;
+    const radius=([px,py])=>Math.hypot((px-x)/a,(py-y)/b);
+    if(edge.every(p=>Math.abs(radius(p)-1)<.14) && points.every(p=>radius(p)<1))outer={x,y,a,b,t:0};
+  }
+  return {points,outer};
+}
 const sampleLoaders = [];
 function phantom(radius) {
   const image = '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"><rect width="400" height="400" fill="#263940"/><circle cx="200" cy="200" r="120" fill="#a48070"/><circle cx="200" cy="200" r="'+radius+'" fill="#1a1210"/></svg>';
   return 'data:image/svg+xml;charset=utf-8,'+encodeURIComponent(image);
 }
+const main=document.querySelector('main');
+document.getElementById('pairMode').onclick=e=>{
+  const single=main.classList.toggle('single');
+  const first=document.querySelector('.pair article');
+  first.classList.toggle('wide',single);
+  first.shadowRoot.querySelector('.panelTitle').textContent=single?'Bronchoscopic image':labels[0];
+  e.target.textContent=single?'Add follow-up':'Hide follow-up';
+  e.target.setAttribute('aria-expanded',String(!single));
+  document.getElementById('demo').textContent=single?'Try a sample':'Try a sample pair';
+};
 document.getElementById('demo').onclick = () => {
-  if (measurements.some(Boolean) && !confirm('Replace both frames and contours with the sample pair?')) return;
-  sampleLoaders.forEach(load => load());
+  const count=main.classList.contains('single')?1:2;
+  if (measurements.slice(0,count).some(Boolean) && !confirm('Replace the visible images and contours with sample data?')) return;
+  sampleLoaders.slice(0,count).forEach(load => load());
 };
 document.querySelectorAll('.pair article').forEach((host,index)=>{
   const root = host.attachShadow({mode:'open'});
   root.append(document.getElementById('editor').content.cloneNode(true));
-  root.querySelector('.panelTitle').textContent = labels[index];
+  host.classList.toggle('wide',index===0);
+  root.querySelector('.panelTitle').textContent = index===0?'Bronchoscopic image':labels[index];
 const $=id=>root.getElementById(id);
 let w=1,h=1,shapes={},active='inner',drag=null,seq=0;
-let vertices=[], selected=0;
+let vertices=[], selected=0, referencePlaced=false, lumenPlaced=false;
 const tracing=()=>$('mode').value==='trace';
 const imageVertices=()=>vertices.map(([x,y])=>coord(shapes.inner,x*shapes.inner.a,y*shapes.inner.b));
 function moveVertex(x,y) {
   const s=shapes.inner, t=s.t*Math.PI/180, dx=x-s.x, dy=y-s.y;
   vertices[selected]=[(dx*Math.cos(t)+dy*Math.sin(t))/s.a,(-dx*Math.sin(t)+dy*Math.cos(t))/s.b];
-  invalidate();draw();
+  edited();
 }
 $('mode').onchange=()=>{
   if(tracing() && !vertices.length) vertices=Array.from({length:16},(_,k)=>[Math.cos(k*Math.PI/8),Math.sin(k*Math.PI/8)]);
@@ -147,8 +212,9 @@ function paintMargin(points) {
   });
 }
 const specs=[['x','Center X'],['y','Center Y'],['a','Radius X'],['b','Radius Y'],['t','Rotation']];
-for(const [key,label] of specs){const l=document.createElement('label');l.className='slider';l.innerHTML='<span>'+label+'</span><input type="range" id="s'+key+'"><output id="v'+key+'"></output>';$('sliders').append(l);$('s'+key).oninput=e=>{shapes[active][key]=Number(e.target.value);invalidate();draw()}}
+for(const [key,label] of specs){const l=document.createElement('label');l.className='slider';l.innerHTML='<span>'+label+'</span><input type="range" id="s'+key+'"><output id="v'+key+'"></output>';$('sliders').append(l);$('s'+key).oninput=e=>{shapes[active][key]=Number(e.target.value);edited()}}
 function invalidate(){ $('refok').checked=false }
+function edited(){if(active==='outer')referencePlaced=true;else lumenPlaced=true;invalidate();draw()}
 function select(k){active=k;draw()}
 $('outbtn').onclick=()=>select('outer');$('inbtn').onclick=()=>select('inner');
 function insideBox(s){const t=s.t*Math.PI/180,dx=Math.hypot(s.a*Math.cos(t),s.b*Math.sin(t)),dy=Math.hypot(s.a*Math.sin(t),s.b*Math.cos(t));return s.x-dx>=0&&s.x+dx<=w&&s.y-dy>=0&&s.y+dy<=h}
@@ -168,12 +234,12 @@ const fits=tracing()?points.every(([x,y])=>{
 }):insideBox(i)&&contained(i,o);
 const assessment=$('assessment').value, basis=$('basis').value;
 const excluded=assessment && assessment!=='usable' ? assessment : '';
-const valid=!excluded && metrics && insideBox(o) && fits;
+const valid=lumenPlaced && referencePlaced && !excluded && metrics && insideBox(o) && fits;
 const stenosis=valid?Math.max(0,100*(1-metrics.area/(Math.PI*o.a*o.b))):null;
 $('degree').textContent=valid?'Freitag degree '+obstructionDegree(stenosis)+' · area-based estimate':'';
 $('qc').textContent=center?'Within centering tolerance':'Outside centering tolerance';$('qc').className=center?'badge':'warn';$('offset').textContent=!metrics?'Centroid unavailable':'ΔX '+dx.toFixed(1)+'%　 ΔY '+dy.toFixed(1)+'%';
 $('result').textContent=valid?stenosis.toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1})+'%':'—';
-$('status').textContent=excluded?'Frame excluded · '+excluded:!metrics?'Trace one open lumen with a simple closed margin. Remove crossing or overlapping points.':!valid?'Keep both contours inside the frame and the inner lumen inside the reference.':!assessment?'Geometry preview · review frame suitability':!basis?'Geometry preview · select reference basis':!$('refok').checked?'Geometry preview · reference unconfirmed':!center?'Geometry preview · outside centering tolerance':!$('dist').checked?'Geometry preview · distance unconfirmed':'Manual measurement · checks complete';
+$('status').textContent=excluded?'Frame excluded · '+excluded:!lumenPlaced?'Fit the inner lumen contour to enable measurement.':!referencePlaced?'Fit the outer reference ellipse to enable measurement.':!metrics?'Trace one open lumen with a simple closed margin. Remove crossing or overlapping points.':!valid?'Keep both contours inside the frame and the inner lumen inside the reference.':!assessment?'Geometry preview · review frame suitability':!basis?'Geometry preview · select reference basis':!$('refok').checked?'Geometry preview · reference unconfirmed':!center?'Geometry preview · outside centering tolerance':!$('dist').checked?'Geometry preview · distance unconfirmed':'Manual measurement · checks complete';
 measurements[index] = {
   stenosis, basis, excluded, site:$('site').value, phase:$('phase').value,
   confirmed: assessment==='usable' && basis && valid && center && $('refok').checked && $('dist').checked
@@ -184,8 +250,23 @@ $('basis').onchange=$('assessment').onchange=()=>{invalidate();draw()};
 $('site').onchange=$('phase').onchange=$('dist').onchange=draw;$('refok').onchange=draw;
 function point(e){return new DOMPoint(e.clientX,e.clientY).matrixTransform($('view').getScreenCTM().inverse())}
 $('view').onpointerdown=e=>{if(!shapes.inner||!(e.target.id===active||e.target.id==='margin'||e.target.dataset.vertex!==undefined||e.target.dataset.handle))return;if(e.target.dataset.vertex!==undefined)selected=Number(e.target.dataset.vertex);drag={vertex:e.target.dataset.vertex!==undefined,p:point(e),s:{...shapes[active]},axis:e.target.dataset.handle,id:e.pointerId};$('view').setPointerCapture(e.pointerId);draw()};
-$('view').onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const p=point(e),s=shapes[active],d=drag.s,t=d.t*Math.PI/180;if(drag.vertex){moveVertex(p.x,p.y);return}if(!drag.axis){s.x=Math.max(0,Math.min(w,d.x+p.x-drag.p.x));s.y=Math.max(0,Math.min(h,d.y+p.y-drag.p.y))}else{const dx=p.x-d.x,dy=p.y-d.y;s[drag.axis]=Math.max(.5,Math.min(Math.max(w,h)/2,Math.abs(drag.axis==='a'?dx*Math.cos(t)+dy*Math.sin(t):-dx*Math.sin(t)+dy*Math.cos(t))))}invalidate();draw()};$('view').onpointerup=$('view').onpointercancel=()=>drag=null;
-function load(src,label,demoRadius=0,current=++seq){const im=new Image();im.onload=()=>{if(current!==seq)return;$('name').className='';root.host.classList.add('loaded');w=im.naturalWidth;h=im.naturalHeight;drag=null;active='inner';vertices=[];selected=0;for(const id of ['mode','phase','site','basis','assessment'])$(id).selectedIndex=0;$('img').setAttribute('href',src);$('img').setAttribute('width',w);$('img').setAttribute('height',h);$('view').setAttribute('viewBox','0 0 '+w+' '+h);Object.entries({x:w*.4,y:h*.4,width:w*.2,height:h*.2}).forEach(([k,v])=>$('zone').setAttribute(k,v));$('cross').setAttribute('d','M '+w*.47+' '+h*.5+' h '+w*.06+' M '+w*.5+' '+h*.47+' v '+h*.06);const m=Math.min(w,h);shapes={outer:{x:w/2,y:h/2,a:.23*m,b:.23*m,t:0},inner:{x:w/2,y:h/2,a:.1*m,b:.1*m,t:0}};if(demoRadius){shapes.outer.a=shapes.outer.b=120;shapes.inner.a=shapes.inner.b=demoRadius}
+$('view').onpointermove=e=>{if(!drag||drag.id!==e.pointerId)return;const p=point(e),s=shapes[active],d=drag.s,t=d.t*Math.PI/180;if(drag.vertex){moveVertex(p.x,p.y);return}if(!drag.axis){s.x=Math.max(0,Math.min(w,d.x+p.x-drag.p.x));s.y=Math.max(0,Math.min(h,d.y+p.y-drag.p.y))}else{const dx=p.x-d.x,dy=p.y-d.y;s[drag.axis]=Math.max(.5,Math.min(Math.max(w,h)/2,Math.abs(drag.axis==='a'?dx*Math.cos(t)+dy*Math.sin(t):-dx*Math.sin(t)+dy*Math.cos(t))))}edited()};$('view').onpointerup=$('view').onpointercancel=()=>drag=null;
+function load(src,label,current=++seq){const im=new Image();im.onload=()=>{if(current!==seq)return;$('name').className='';root.host.classList.add('loaded');w=im.naturalWidth;h=im.naturalHeight;drag=null;active='inner';vertices=[];selected=0;for(const id of ['mode','phase','site','basis','assessment'])$(id).selectedIndex=0;$('img').setAttribute('href',src);$('img').setAttribute('width',w);$('img').setAttribute('height',h);$('view').setAttribute('viewBox','0 0 '+w+' '+h);Object.entries({x:w*.4,y:h*.4,width:w*.2,height:h*.2}).forEach(([k,v])=>$('zone').setAttribute(k,v));$('cross').setAttribute('d','M '+w*.47+' '+h*.5+' h '+w*.06+' M '+w*.5+' '+h*.47+' v '+h*.06);const m=Math.min(w,h);shapes={outer:{x:w/2,y:h/2,a:.23*m,b:.23*m,t:0},inner:{x:w/2,y:h/2,a:.1*m,b:.1*m,t:0}};referencePlaced=false;
+let suggestion=null;
+try {suggestion=suggestContours(im)} catch(error) {console.warn('Contour suggestion unavailable',error.name)}
+lumenPlaced=Boolean(suggestion);
+if(suggestion){
+  const xs=suggestion.points.map(p=>p[0]),ys=suggestion.points.map(p=>p[1]);
+  const left=Math.min(...xs),top=Math.min(...ys);
+  const a=(Math.max(...xs)-left)/2,b=(Math.max(...ys)-top)/2;
+  const inner=shapes.inner={x:left+a,y:top+b,a,b,t:0};
+  vertices=suggestion.points.map(([x,y])=>[(x-inner.x)/inner.a,(y-inner.y)/inner.b]);
+  $('mode').value='trace';
+  if(suggestion.outer){shapes.outer=suggestion.outer;referencePlaced=true}
+}
+$('autoNote').textContent=suggestion
+  ? (referencePlaced?'Image edges suggested both contours. Verify the cyan ellipse against anatomical landmarks before use.':'An inner margin was suggested. Fit the cyan reference ellipse manually.')
+  : 'No reliable edge suggestion. Fit both starting contours manually.';
 $('dist').checked=false;invalidate();$('name').textContent=label+' · '+w+' × '+h+' px';draw()};im.onerror=()=>{if(current===seq) showError()};im.src=src}
 function showError(){ $('name').textContent='This image could not be opened. Choose a PNG, JPEG or WebP.'; $('name').className='error'}
 function openFile(file){
@@ -193,7 +274,7 @@ function openFile(file){
   const current=++seq;
   if(!['image/png','image/jpeg','image/webp'].includes(file.type)){showError();return}
   const reader=new FileReader();
-  reader.onload=()=>{if(current===seq){$('example').selectedIndex=0;load(reader.result,file.name,0,current)}};
+  reader.onload=()=>{if(current===seq){$('example').selectedIndex=0;load(reader.result,file.name,current)}};
   reader.onerror=()=>{if(current===seq)showError()};
   reader.readAsDataURL(file);
 }
@@ -204,6 +285,6 @@ const stage=$('stage');
 stage.ondragover=e=>{e.preventDefault();stage.classList.add('over')};
 stage.ondragleave=()=>stage.classList.remove('over');
 stage.ondrop=e=>{e.preventDefault();stage.classList.remove('over');openFile(e.dataTransfer.files[0])};
-sampleLoaders.push(()=>{const radius=index?84:60;$('example').selectedIndex=0;load(phantom(radius),'Synthetic reference',radius)});
+sampleLoaders.push(()=>{const radius=index?84:60;$('example').selectedIndex=0;load(phantom(radius),'Synthetic reference')});
 });
 </script></html>
